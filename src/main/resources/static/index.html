@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Student Management System</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: linear-gradient(to right, #667eea, #764ba2);
+            text-align: center;
+            color: white;
+        }
+
+        .container {
+            background: white;
+            color: black;
+            padding: 30px;
+            margin: 50px auto;
+            width: 60%;
+            border-radius: 10px;
+            box-shadow: 0px 0px 20px rgba(0,0,0,0.2);
+        }
+
+        input {
+            padding: 10px;
+            margin: 5px;
+            border-radius: 5px;
+            border: 1px solid gray;
+        }
+
+        button {
+            padding: 10px 15px;
+            margin: 5px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            color: white;
+        }
+
+        .add { background: green; }
+        .view { background: blue; }
+        .delete { background: red; }
+        .edit { background: orange; }
+
+        table {
+            width: 100%;
+            margin-top: 20px;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 10px;
+            border-bottom: 1px solid gray;
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2> Student Management System</h2>
+    <button onclick="logout()">🚪 Logout</button>
+
+    <!-- Dashboard -->
+    <h3>Total Students: <span id="count">0</span></h3>
+
+    <!-- Input -->
+    <input type="number" id="id" placeholder="Enter ID">
+    <input type="text" id="name" placeholder="Enter Name">
+
+    <br>
+
+    <button class="add" onclick="addStudent()">➕ Add</button>
+    <button class="view" onclick="getStudents()">📋 View</button>
+
+    <br><br>
+
+    <!-- Search -->
+    <input type="text" id="search" placeholder="Search by name" onkeyup="searchStudent()">
+
+    <!-- Table -->
+    <table>
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Action</th>
+        </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+    </table>
+
+</div>
+if (localStorage.getItem("loggedIn") !== "true") {
+window.location.href = "login.html";
+}
+<script>
+    function logout() {
+    localStorage.removeItem("loggedIn");
+    window.location.href = "login.html";
+}
+
+    function updateCount() {
+        fetch("http://localhost:8080/students/count")
+            .then(res => res.text())
+            .then(data => document.getElementById("count").innerText = data);
+    }
+
+    function addStudent() {
+        let id = document.getElementById("id").value;
+        let name = document.getElementById("name").value;
+
+        fetch("http://localhost:8080/students", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: id, name: name })
+        })
+        .then(() => {
+            alert("Student Added ");
+            getStudents();
+            updateCount();
+        });
+    }
+
+    function getStudents() {
+        fetch("http://localhost:8080/students")
+            .then(res => res.json())
+            .then(data => display(data));
+    }
+
+    function searchStudent() {
+        let name = document.getElementById("search").value;
+
+        fetch("http://localhost:8080/students/search?name=" + name)
+            .then(res => res.json())
+            .then(data => display(data));
+    }
+
+    function deleteStudent(id) {
+        fetch("http://localhost:8080/students/" + id, {
+            method: "DELETE"
+        })
+        .then(() => {
+            alert("Deleted !");
+            getStudents();
+            updateCount();
+        });
+    }
+
+    function editStudent(id, name) {
+        document.getElementById("id").value = id;
+        document.getElementById("name").value = name;
+
+        // Change add button to update
+        let btn = document.querySelector(".add");
+        btn.innerText = "Update";
+        btn.onclick = function () {
+            fetch("http://localhost:8080/students/" + id, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id: id, name: document.getElementById("name").value })
+            })
+            .then(() => {
+                alert("Updated ✏️");
+                btn.innerText = "Add";
+                btn.onclick = addStudent;
+                getStudents();
+            });
+        }
+    }
+
+    function display(data) {
+        let table = document.getElementById("tableBody");
+        table.innerHTML = "";
+
+        data.forEach(s => {
+            table.innerHTML += `
+                <tr>
+                    <td>${s.id}</td>
+                    <td>${s.name}</td>
+                    <td>
+                        <button class="edit" onclick="editStudent(${s.id}, '${s.name}')">Edit</button>
+                        <button class="delete" onclick="deleteStudent(${s.id})">Delete</button>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    // auto load
+    getStudents();
+    updateCount();
+
+</script>
+
+</body>
+</html>
